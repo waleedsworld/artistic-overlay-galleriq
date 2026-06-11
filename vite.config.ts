@@ -14,4 +14,21 @@ export default defineConfig(() => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  build: {
+    target: "es2020",
+    cssCodeSplit: true,
+    sourcemap: false,
+    chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      output: {
+        // Split heavy, stable third-party libs into their own long-cacheable
+        // chunks so app-code changes don't bust the vendor cache.
+        manualChunks: {
+          "react-vendor": ["react", "react-dom", "react-router-dom"],
+          "ui-vendor": ["framer-motion", "lucide-react", "embla-carousel-react"],
+          "data-vendor": ["@tanstack/react-query", "axios"],
+        },
+      },
+    },
+  },
 }));
