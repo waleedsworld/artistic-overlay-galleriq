@@ -96,12 +96,35 @@ src/
 ├─ components/
 │  ├─ ui/            # shadcn/ui primitives
 │  └─ ScrollToTop.tsx
-├─ lib/              # api client, achievement storage, utils
+├─ lib/              # api client, achievement storage, A/B harness, utils
 ├─ types/            # shared API types
 ├─ hooks/            # custom React hooks
 ├─ index.css         # design tokens + global styles
 └─ App.tsx           # routes
 ```
+
+## Experiments (A/B testing)
+
+A tiny, dependency-free A/B harness lives in `src/lib/ab-testing.ts`. It assigns
+each visitor a stable anonymous id, buckets them deterministically into weighted
+variants (so a visitor always sees the same variant), and emits exposure and
+conversion events. Events flow to any registered sink and are mirrored to
+`window.dataLayer` for a real analytics integration; in development they are also
+logged to the console.
+
+Define experiments in `src/lib/experiments.ts` and consume them with the
+`useExperiment` hook:
+
+```tsx
+const heroCta = useExperiment(heroCtaExperiment);
+
+<Button onClick={() => heroCta.track("submit_cta_click")}>
+  {heroCta.value?.label ?? "Submit Your Artwork"}
+</Button>
+```
+
+Force a variant for QA or screenshots with a URL override, e.g.
+`?ab_hero_cta=action`.
 
 ## A note on the backend
 
