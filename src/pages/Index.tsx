@@ -4,16 +4,18 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Image, Star, Award, Rocket, CheckCircle, Wand2, ChevronLeft, ChevronRight, ArrowRight, Loader2, Calendar, Filter, Sparkles, BookOpen, Trophy, Target, Gift, Flame, Compass, Users, Palette } from "lucide-react";
+import { Plus, Image, Star, Award, Rocket, CheckCircle, Wand2, ChevronLeft, ChevronRight, ArrowRight, Loader2, Calendar, Filter, Sparkles, BookOpen, Trophy, Target, Gift, Flame, Compass, Users, Palette, Heart, Search, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { parseImageData } from "@/lib/utils";
 import { achievementStorage, type UserAchievement, type UserStats } from "@/lib/achievement-storage";
+import { useFavorites } from "@/hooks/use-favorites";
 import type { ImageRecord } from "@/types/api";
 import useEmblaCarousel from 'embla-carousel-react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
 
 const inspirationArtworks = [{
   id: 1,
@@ -196,6 +198,40 @@ const CompareStylesView = ({
   );
 };
 
+// FavoriteButton
+//
+// Heart toggle used both on gallery cards and inside the lightbox. It is a
+// controlled reflection of the persisted favorites set: the filled/red state
+// comes straight from useFavorites, so toggling it anywhere updates every
+// instance at once. stopPropagation keeps a click on the heart from also
+// triggering the card's image-open handler.
+const FavoriteButton = ({
+  id,
+  className = ""
+}: {
+  id: string;
+  className?: string;
+}) => {
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const active = isFavorite(id);
+
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={active ? "Remove from favorites" : "Add to favorites"}
+      aria-pressed={active}
+      className={`h-9 w-9 rounded-full bg-black/50 text-white hover:bg-black/70 ${className}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        toggleFavorite(id);
+      }}
+    >
+      <Heart className={`h-5 w-5 transition-colors ${active ? "fill-red-500 text-red-500" : "text-white"}`} />
+    </Button>
+  );
+};
+
 const ArtworkGrid = ({
   submissions,
   title
@@ -233,6 +269,19 @@ const ArtworkGrid = ({
     }
   };
 
+  // With search/favorite filtering upstream a grid can legitimately end up
+  // empty; show a friendly note instead of a blank carousel row.
+  if (submissions.length === 0) {
+    return (
+      <div className="max-w-6xl mx-auto">
+        <h2 className="text-3xl font-bold text-white mb-6">{title}</h2>
+        <div className="text-center text-gray-400 py-10 border border-dashed border-gray-700 rounded-xl">
+          No artworks match your filters here.
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-12">
@@ -267,6 +316,9 @@ const ArtworkGrid = ({
                     alt={details.title}
                     className="object-cover w-full h-full transform transition-transform duration-500 group-hover:scale-110"
                   />
+                  {/* Quick favorite toggle — always visible so it works on touch
+                      devices where there is no hover state. */}
+                  <FavoriteButton id={submission.id} className="absolute top-3 right-3 z-10" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                     <div className="absolute bottom-0 left-0 right-0 p-6">
                       <div className="flex items-center gap-2 mb-2">
@@ -354,6 +406,9 @@ const ArtworkGrid = ({
                   <ChevronRight className="h-6 w-6" />
                 </Button>
               </div>
+
+              {/* Favorite the artwork straight from the enlarged view. */}
+              <FavoriteButton id={selectedImage.id} className="absolute top-3 right-3 z-10 h-10 w-10" />
 
               <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/90 to-transparent">
                 <h3 className="text-xl font-semibold text-white mb-1">
@@ -450,6 +505,10 @@ const Index = () => {
   const [filter, setFilter] = useState<"all" | "ai" | "handdrawn" | "compare">("all");
   const [userAchievements, setUserAchievements] = useState<UserAchievement[]>([]);
   const [userStats, setUserStats] = useState<UserStats>(achievementStorage.getStats());
+  // Gallery search + favorites filtering state for the Student Submissions area.
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+  const { favorites, count: favoritesCount } = useFavorites();
   const navigate = useNavigate();
   
   const progressPercentage = Math.min(100, Math.floor(userStats.points / 500 * 100));
@@ -545,6 +604,27 @@ const Index = () => {
       completed: userStats.weeklyThemesParticipated.length > 0
     }
   ];
+
+  // Apply the free-text search and the "favorites only" toggle to a set of
+  // submissions. Search matches the artwork title, student name or grade so a
+  // visitor can find a piece however they remember it. Both filters are
+  // additive and case-insensitive.
+  const applyGalleryFilters = (submissions: ImageRecord[]): ImageRecord[] => {
+    const query = searchQuery.trim().toLowerCase();
+    return submissions.filter((submission) => {
+      if (showFavoritesOnly && !favorites.has(submission.id)) {
+        return false;
+      }
+      if (!query) return true;
+      const details = parseImageData(submission.datefield);
+      return [details.title, details.studentName, details.grade]
+        .some((value) => (value || "").toLowerCase().includes(query));
+    });
+  };
+
+  const filteredAiSubmissions = applyGalleryFilters(aiSubmissions);
+  const filteredHandDrawnSubmissions = applyGalleryFilters(handDrawnSubmissions);
+  const hasActiveGalleryFilter = searchQuery.trim().length > 0 || showFavoritesOnly;
 
   return (
     <div className="min-h-screen w-full overflow-hidden">
@@ -771,10 +851,10 @@ const Index = () => {
               <h2 className="text-3xl font-bold text-white">Student Submissions</h2>
             </div>
             
-            <ToggleGroup 
-              type="single" 
-              defaultValue="all" 
-              value={filter} 
+            <ToggleGroup
+              type="single"
+              defaultValue="all"
+              value={filter}
               onValueChange={(value) => value && setFilter(value as typeof filter)}
               className="bg-black/30 p-1 rounded-md"
             >
@@ -784,39 +864,99 @@ const Index = () => {
               <ToggleGroupItem value="compare" className="text-xs px-3">Compare</ToggleGroupItem>
             </ToggleGroup>
           </div>
-          
+
+          {/* Gallery search + favorites filter. Disabled in "compare" mode,
+              which pits a single AI piece against a single hand-drawn one and
+              therefore has nothing to search across. */}
+          {filter !== "compare" && (
+            <div className="flex flex-col sm:flex-row gap-3 mb-8">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+                <Input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search by title, artist or grade..."
+                  aria-label="Search submissions"
+                  className="pl-9 pr-9 bg-black/30 border-gray-700 text-white placeholder:text-gray-500"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+              <Button
+                type="button"
+                variant={showFavoritesOnly ? "default" : "outline"}
+                aria-pressed={showFavoritesOnly}
+                onClick={() => setShowFavoritesOnly((prev) => !prev)}
+                className={showFavoritesOnly ? "bg-primary hover:bg-primary/90" : "border-gray-700 text-white hover:bg-black/40"}
+              >
+                <Heart className={`mr-2 h-4 w-4 ${showFavoritesOnly ? "fill-current" : ""}`} />
+                Favorites{favoritesCount > 0 ? ` (${favoritesCount})` : ""}
+              </Button>
+            </div>
+          )}
+
           {filter === "compare" ? (
-            <CompareStylesView 
-              aiArtworks={aiSubmissions} 
-              handDrawnArtworks={handDrawnSubmissions} 
+            <CompareStylesView
+              aiArtworks={aiSubmissions}
+              handDrawnArtworks={handDrawnSubmissions}
             />
           ) : filter === "ai" ? (
-            <ArtworkGrid submissions={aiSubmissions} title="AI Generated Artwork" />
+            <ArtworkGrid submissions={filteredAiSubmissions} title="AI Generated Artwork" />
           ) : filter === "handdrawn" ? (
-            <ArtworkGrid submissions={handDrawnSubmissions} title="Hand Drawn Artwork" />
+            <ArtworkGrid submissions={filteredHandDrawnSubmissions} title="Hand Drawn Artwork" />
           ) : (
             <>
-              {aiSubmissions.length > 0 && (
+              {filteredAiSubmissions.length > 0 && (
                 <div className="mb-20">
-                  <ArtworkGrid submissions={aiSubmissions} title="AI Generated Artwork" />
+                  <ArtworkGrid submissions={filteredAiSubmissions} title="AI Generated Artwork" />
                 </div>
               )}
-              
-              {handDrawnSubmissions.length > 0 && (
-                <ArtworkGrid submissions={handDrawnSubmissions} title="Hand Drawn Artwork" />
+
+              {filteredHandDrawnSubmissions.length > 0 && (
+                <ArtworkGrid submissions={filteredHandDrawnSubmissions} title="Hand Drawn Artwork" />
               )}
-              
-              {aiSubmissions.length === 0 && handDrawnSubmissions.length === 0 && (
-                <div className="text-center py-16">
-                  <p className="text-gray-400 mb-4">No approved submissions found.</p>
-                  <Button
-                    className="bg-primary hover:bg-primary/90"
-                    onClick={() => setShowTypeDialog(true)}
-                  >
-                    <Plus className="mr-2 h-4 w-4" />
-                    Be the first to submit
-                  </Button>
-                </div>
+
+              {/* Distinguish "no submissions exist yet" from "filters hid them all". */}
+              {filteredAiSubmissions.length === 0 && filteredHandDrawnSubmissions.length === 0 && (
+                hasActiveGalleryFilter ? (
+                  <div className="text-center py-16">
+                    <p className="text-gray-400 mb-4">
+                      {showFavoritesOnly && favoritesCount === 0
+                        ? "You haven't favorited any artwork yet. Tap the heart on a piece you love."
+                        : "No artworks match your search."}
+                    </p>
+                    <Button
+                      variant="outline"
+                      className="border-gray-700 text-white hover:bg-black/40"
+                      onClick={() => {
+                        setSearchQuery("");
+                        setShowFavoritesOnly(false);
+                      }}
+                    >
+                      Clear filters
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="text-center py-16">
+                    <p className="text-gray-400 mb-4">No approved submissions found.</p>
+                    <Button
+                      className="bg-primary hover:bg-primary/90"
+                      onClick={() => setShowTypeDialog(true)}
+                    >
+                      <Plus className="mr-2 h-4 w-4" />
+                      Be the first to submit
+                    </Button>
+                  </div>
+                )
               )}
             </>
           )}
