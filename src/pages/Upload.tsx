@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { achievementStorage } from "@/lib/achievement-storage";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import type { SubmissionData } from "@/types/api";
 
@@ -167,10 +167,11 @@ const Upload = () => {
           
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <label className="block text-sm font-medium text-gray-200 mb-2">
+              <label htmlFor="studentName" className="block text-sm font-medium text-gray-200 mb-2">
                 Student Name
               </label>
               <Input
+                id="studentName"
                 type="text"
                 value={studentName}
                 onChange={(e) => setStudentName(e.target.value)}
@@ -180,10 +181,11 @@ const Upload = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-200 mb-2">
+              <label htmlFor="grade" className="block text-sm font-medium text-gray-200 mb-2">
                 Grade
               </label>
               <Input
+                id="grade"
                 type="text"
                 value={grade}
                 onChange={(e) => setGrade(e.target.value)}
@@ -193,10 +195,11 @@ const Upload = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-200 mb-2">
+              <label htmlFor="title" className="block text-sm font-medium text-gray-200 mb-2">
                 Artwork Title
               </label>
               <Input
+                id="title"
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -208,10 +211,11 @@ const Upload = () => {
             {submissionType === "ai" && (
               <>
                 <div>
-                  <label className="block text-sm font-medium text-gray-200 mb-2">
+                  <label htmlFor="aiGenerator" className="block text-sm font-medium text-gray-200 mb-2">
                     AI Generator Used
                   </label>
                   <Input
+                    id="aiGenerator"
                     type="text"
                     value={aiGenerator}
                     onChange={(e) => setAiGenerator(e.target.value)}
@@ -220,10 +224,11 @@ const Upload = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-200 mb-2">
+                  <label htmlFor="aiPrompt" className="block text-sm font-medium text-gray-200 mb-2">
                     Prompt Used
                   </label>
                   <Textarea
+                    id="aiPrompt"
                     value={aiPrompt}
                     onChange={(e) => setAiPrompt(e.target.value)}
                     className="w-full"
@@ -235,10 +240,11 @@ const Upload = () => {
             )}
 
             <div>
-              <label className="block text-sm font-medium text-gray-200 mb-2">
+              <label htmlFor="image" className="block text-sm font-medium text-gray-200 mb-2">
                 Upload Image
               </label>
               <Input
+                id="image"
                 type="file"
                 accept="image/*"
                 onChange={handleImageChange}
@@ -260,8 +266,16 @@ const Upload = () => {
               type="submit"
               className="w-full"
               disabled={isUploading || !image}
+              aria-busy={isUploading}
             >
-              {isUploading ? "Uploading..." : "Submit Artwork"}
+              {isUploading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                  Uploading...
+                </>
+              ) : (
+                "Submit Artwork"
+              )}
             </Button>
           </form>
         </motion.div>

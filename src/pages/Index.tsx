@@ -56,9 +56,13 @@ const features = [{
 }];
 
 const LoadingScreen = () => (
-  <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-50">
+  <div
+    className="fixed inset-0 bg-black/90 flex items-center justify-center z-50"
+    role="status"
+    aria-live="polite"
+  >
     <div className="text-center">
-      <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto mb-4" />
+      <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto mb-4" aria-hidden="true" />
       <p className="text-white text-lg">Loading Art Gallery...</p>
     </div>
   </div>
@@ -135,6 +139,7 @@ const CompareStylesView = ({
             size="icon" 
             onClick={handlePrevAi}
             disabled={selectedAiIndex === 0}
+            aria-label="Previous AI artwork"
             className="h-8 w-8 rounded-full bg-black/50 text-white hover:bg-black/70 disabled:opacity-50"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -147,6 +152,7 @@ const CompareStylesView = ({
             size="icon" 
             onClick={handleNextAi}
             disabled={selectedAiIndex === aiArtworks.length - 1}
+            aria-label="Next AI artwork"
             className="h-8 w-8 rounded-full bg-black/50 text-white hover:bg-black/70 disabled:opacity-50"
           >
             <ChevronRight className="h-4 w-4" />
@@ -176,6 +182,7 @@ const CompareStylesView = ({
             size="icon" 
             onClick={handlePrevHandDrawn}
             disabled={selectedHandDrawnIndex === 0}
+            aria-label="Previous hand drawn artwork"
             className="h-8 w-8 rounded-full bg-black/50 text-white hover:bg-black/70 disabled:opacity-50"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -188,6 +195,7 @@ const CompareStylesView = ({
             size="icon" 
             onClick={handleNextHandDrawn}
             disabled={selectedHandDrawnIndex === handDrawnArtworks.length - 1}
+            aria-label="Next hand drawn artwork"
             className="h-8 w-8 rounded-full bg-black/50 text-white hover:bg-black/70 disabled:opacity-50"
           >
             <ChevronRight className="h-4 w-4" />
@@ -314,6 +322,8 @@ const ArtworkGrid = ({
                   <img
                     src={api.getImageById(submission.id)}
                     alt={details.title}
+                    loading="lazy"
+                    decoding="async"
                     className="object-cover w-full h-full transform transition-transform duration-500 group-hover:scale-110"
                   />
                   {/* Quick favorite toggle — always visible so it works on touch
@@ -348,6 +358,7 @@ const ArtworkGrid = ({
           <Button
             variant="ghost"
             size="icon"
+            aria-label="Scroll to previous artworks"
             className="h-8 w-8 rounded-full bg-black/50 text-white hover:bg-black/70"
             onClick={() => {
               if (emblaApi) emblaApi.scrollPrev();
@@ -358,6 +369,7 @@ const ArtworkGrid = ({
           <Button
             variant="ghost"
             size="icon"
+            aria-label="Scroll to next artworks"
             className="h-8 w-8 rounded-full bg-black/50 text-white hover:bg-black/70"
             onClick={() => {
               if (emblaApi) emblaApi.scrollNext();
@@ -390,6 +402,7 @@ const ArtworkGrid = ({
                     handlePrevious();
                   }}
                   disabled={selectedIndex === 0}
+                  aria-label="View previous artwork"
                 >
                   <ChevronLeft className="h-6 w-6" />
                 </Button>
@@ -402,6 +415,7 @@ const ArtworkGrid = ({
                     handleNext();
                   }}
                   disabled={selectedIndex === submissions.length - 1}
+                  aria-label="View next artwork"
                 >
                   <ChevronRight className="h-6 w-6" />
                 </Button>
@@ -980,9 +994,11 @@ const Index = () => {
             {inspirationArtworks.map((artwork) => (
               <div key={artwork.id} className="group relative cursor-pointer overflow-hidden rounded-xl">
                 <div className="aspect-[4/3] overflow-hidden">
-                  <img 
-                    src={artwork.imageUrl} 
-                    alt={artwork.title} 
+                  <img
+                    src={artwork.imageUrl}
+                    alt={artwork.title}
+                    loading="lazy"
+                    decoding="async"
                     className="object-cover w-full h-full transform transition-transform duration-500 group-hover:scale-110"
                   />
                 </div>
@@ -1080,7 +1096,7 @@ const Index = () => {
             <div className="grid grid-cols-2 gap-4">
               {learnAiArtResources.gifs.slice(0, 4).map((gif, index) => (
                 <div key={index} className="aspect-square overflow-hidden rounded-lg">
-                  <img src={gif} alt={`AI art example ${index + 1}`} className="object-cover w-full h-full" />
+                  <img src={gif} alt={`AI art example ${index + 1}`} loading="lazy" decoding="async" className="object-cover w-full h-full" />
                 </div>
               ))}
             </div>
