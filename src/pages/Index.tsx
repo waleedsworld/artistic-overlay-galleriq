@@ -9,6 +9,8 @@ import { api } from "@/lib/api";
 import { parseImageData } from "@/lib/utils";
 import { achievementStorage, type UserAchievement, type UserStats } from "@/lib/achievement-storage";
 import { useFavorites } from "@/hooks/use-favorites";
+import { useExperiment } from "@/hooks/use-experiment";
+import { heroCtaExperiment } from "@/lib/experiments";
 import type { ImageRecord } from "@/types/api";
 import useEmblaCarousel from 'embla-carousel-react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -524,8 +526,14 @@ const Index = () => {
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const { favorites, count: favoritesCount } = useFavorites();
   const navigate = useNavigate();
-  
+  const heroCta = useExperiment(heroCtaExperiment);
+
   const progressPercentage = Math.min(100, Math.floor(userStats.points / 500 * 100));
+
+  const openSubmitDialog = (source: string) => {
+    heroCta.track("submit_cta_click", { source });
+    setShowTypeDialog(true);
+  };
 
   useEffect(() => {
     document.title = "LGS JTI ART SUBMISSIONS";
@@ -578,6 +586,7 @@ const Index = () => {
 
   const handleTypeSelection = (type: "ai" | "handdrawn") => {
     setShowTypeDialog(false);
+    heroCta.track("submit_started", { type });
     navigate(`/upload?type=${type}`);
   };
 
@@ -664,13 +673,13 @@ const Index = () => {
             Discover and celebrate the artistic talent of our students through their creative expressions.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <Button 
-              size="lg" 
+            <Button
+              size="lg"
               className="bg-primary hover:bg-primary/90"
-              onClick={() => setShowTypeDialog(true)}
+              onClick={() => openSubmitDialog("hero")}
             >
               <Plus className="mr-2" />
-              Submit Your Artwork
+              {heroCta.value?.label ?? "Submit Your Artwork"}
             </Button>
             <a href="https://www.writecream.com/ai-image-generator-free-no-sign-up/" target="_blank" rel="noopener noreferrer">
               <Button size="lg" variant="outline" className="border-primary text-primary hover:bg-primary hover:text-white">
@@ -768,7 +777,7 @@ const Index = () => {
                 <CardFooter className="p-0 pt-2">
                   <Button 
                     className="bg-primary hover:bg-primary/90"
-                    onClick={() => setShowTypeDialog(true)}
+                    onClick={() => openSubmitDialog("current_challenge")}
                   >
                     <Plus className="mr-2 h-4 w-4" />
                     Submit Your Entry
@@ -828,7 +837,7 @@ const Index = () => {
               <CardFooter>
                 <Button
                   className="bg-primary hover:bg-primary/90"
-                  onClick={() => setShowTypeDialog(true)}
+                  onClick={() => openSubmitDialog("featured_prompt")}
                 >
                   Submit Your Interpretation
                 </Button>
@@ -964,7 +973,7 @@ const Index = () => {
                     <p className="text-gray-400 mb-4">No approved submissions found.</p>
                     <Button
                       className="bg-primary hover:bg-primary/90"
-                      onClick={() => setShowTypeDialog(true)}
+                      onClick={() => openSubmitDialog("empty_state")}
                     >
                       <Plus className="mr-2 h-4 w-4" />
                       Be the first to submit
