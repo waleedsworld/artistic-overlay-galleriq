@@ -1,0 +1,22 @@
+{
+  "name": "LGS JTI Art Submissions",
+  "short_name": "Art Galleriq",
+  "description": "A dark, cinematic gallery where LGS JTI students submit, showcase, and get celebrated for their artwork.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "/og-image.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
