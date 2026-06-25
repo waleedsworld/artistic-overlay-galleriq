@@ -67,7 +67,7 @@ export const achievementStorage = {
     localStorage.setItem(STATS_KEY, JSON.stringify(stats));
   },
 
-  recordUpload: (imageData: any): void => {
+  recordUpload: (imageData: unknown): void => {
     const stats = achievementStorage.getStats();
     const details = typeof imageData === 'string' ? parseImageData(imageData) : imageData;
     

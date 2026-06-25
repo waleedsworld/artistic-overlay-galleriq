@@ -35,7 +35,7 @@ const Check = () => {
   const [activeFilter, setActiveFilter] = useState<'all' | 'true' | 'false' | 'unmarked'>('all');
   const { toast } = useToast();
 
-  const processImageData = (data: any) => {
+  const processImageData = (data: Record<string, unknown> | Record<string, unknown>[]) => {
     if (Array.isArray(data)) {
       return data.map(img => {
         const parsedData = parseImageData(img.datefield);
@@ -158,7 +158,7 @@ const Check = () => {
         title: file.name.split('.')[0],
         type: "handdrawn",
         fromCheckDashboard: true
-      } as any;
+      } as unknown as SubmissionData;
       
       formData.append('datefield', JSON.stringify(submissionData));
       
