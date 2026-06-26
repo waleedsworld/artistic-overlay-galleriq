@@ -6,6 +6,18 @@ Built for the **LGS JTI Art Submissions** program, Galleriq gives young artists 
 
 ---
 
+## Demo
+
+A quick walkthrough of the gallery — hero, Current Challenge board, Featured Prompt, submissions wall, and the Inspiration carousel — all in one scroll:
+
+![Galleriq walkthrough](assets/demo.gif)
+
+<p align="center">
+  <img src="assets/home-hero.png" alt="Galleriq home page" width="820">
+</p>
+
+---
+
 ## Screenshots
 
 | Home (desktop) | Home (mobile) |
